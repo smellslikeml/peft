@@ -1,6 +1,6 @@
 {
   "auto_mapping": null,
-  "base_model_name_or_path": null,
+  "base_model_name_or_path": "meta-llama/Llama-3.2-3B",
   "revision": null,
   "inference_mode": false,
   "task_type": "CAUSAL_LM",
