@@ -1,0 +1,106 @@
+question:
+  kind: parity
+  ask: "Does SaMA 32×32 (n1=32, m2=32, q_proj/v_proj) at the paper's MATH LR 5e-4 via optimizer_kwargs.lr, run once on the repo's MetaMathQA→GSM8K harness, reach the existing LoRA-r32 reference of 0.478 GSM8K test accuracy at the identical 9,175,040-parameter budget?"
+benchmarks:
+  - name: sama-32x32-lr5e-4-vs-lora-r32
+    suite:
+      harness:
+        notebook: .remyx/validations/sama-32x32-lr5e-4-vs-lora-r32.ipynb
+        runner: method_comparison/MetaMathQA/run.py
+        experiments: experiments/sama/llama-3.2-3B-32x32-lr5e-4
+        results_glob: results/sama--llama-3.2-3B-32x32-lr5e-4.json
+        method: sama
+        smoke:
+          params_path: method_comparison/MetaMathQA/default_training_params.json
+          overrides: {"max_steps": 4, "eval_steps": 2}
+    scorer: test_accuracy
+    baseline:
+      source: method_comparison/MetaMathQA/results/lora--llama-3.2-3B-rank32.json
+      values:
+        test_accuracy: 0.4783927217589083
+        num_trainable_params: 9175040
+        num_total_params: 3221924864
+        train_time: 941.9589897260084
+        total_time: 1153.3028354130001
+        accelerator_memory_max: 22292725760
+        forgetting: 0.04995572566986084
+    metrics:
+      - name: test_accuracy
+        direction: max
+        role: target
+        bar: goal
+        threshold: 0.4784
+        reads_as: "GSM8K test accuracy of SaMA 32×32 at lr 5e-4; goal = the LoRA-r32 reference 0.4783927 rounded to 0.4784"
+      - name: num_trainable_params
+        direction: min
+        role: guardrail
+        bar: sanity
+        threshold: 9175040
+        reads_as: "Trainable params; arithmetic (q_proj 196,608 + v_proj 131,072) x 28 layers = 9,175,040 exactly — pre-training audit aborts on deviation"
+      - name: num_total_params
+        direction: min
+        role: diagnostic
+        threshold: 3221924864
+        reads_as: "Total params incl. frozen base; should equal the LoRA row's 3,221,924,864"
+      - name: train_time
+        direction: min
+        role: cost
+        threshold: 1413
+        reads_as: "Training wall-time seconds; published LoRA row 941.96 x 1.5 headroom for the unprobed SaMA path"
+      - name: total_time
+        direction: min
+        role: cost
+        threshold: 2500
+        reads_as: "Total run seconds incl. eval; published LoRA row 1153.30 with ~2.17x ceiling"
+      - name: accelerator_memory_max
+        direction: min
+        role: cost
+        threshold: 30000000000
+        reads_as: "Peak accelerator memory bytes; published LoRA row 22,292,725,760 rounded to 30 GB headroom"
+loop:
+  max_iterations: 8
+  fix_code: true
+compute:
+  tier: gpu
+  # one arm: published row total_time 1153.3s x 1.5 headroom for the unprobed SaMA
+  # path + one GSM8K test pass inside total_time -> ~2,000s; 3600s ceiling.
+  timeout_s: 3600
+held_constant:
+  - "Llama-3.2-3B base model, MetaMathQA train split, GSM8K test, run.py defaults from default_training_params.json"
+  - "target_modules [q_proj, v_proj], single seed, one configuration only (user_guidance)"
+  - "SaMA clean-room defaults alpha=1.0, sigma=2e-4 (PR diff); optimizer weight_decay 0.1 as in the committed training_params.json"
+  - "LoRA-r32 comparator is the published row, not a retrained arm (user_guidance: do not retrain LoRA)"
+avoid:
+  - "No LR sweeps, no other configurations, no extra seeds (user_guidance)"
+  - "Do not retrain LoRA or emit any LoRA arm; the reference 0.4783927 is the comparator"
+  - "Do not read metrics from historical SaMA rows; extraction only from this run's own results file"
+  - "Paper's 5e-4 is its MATH-task LR on unspecified models; a null falsifies transfer under this protocol, not the paper"
+report:
+  headline: "SaMA 32×32 at the paper's 5e-4 LR measured once on the repo's own MetaMathQA→GSM8K harness against the published LoRA-r32 row"
+  findings:
+    - "SaMA 32×32 GSM8K test accuracy is {test_accuracy} vs the LoRA-r32 reference 0.4783927 at the identical budget"
+    - "Trainable parameters audited pre-training at exactly {num_trainable_params}, matching the LoRA-r32 budget by arithmetic"
+    - "Training took {train_time} s (LoRA row 941.96) at peak GPU memory {accelerator_memory_max} B (row 22,292,725,760)"
+  establishes:
+    - "Whether SaMA 32×32 at lr 5e-4 reaches the LoRA-r32 reference on GSM8K test ({test_accuracy} vs 0.4784) under the repo's published protocol, same seed, same budget"
+    - "That the method attaches to exactly q_proj/v_proj across 28 layers with {num_trainable_params} trainable parameters"
+  does_not_establish:
+    - "Whether the difference is outside single-seed run-to-run noise (the 0.0124 corpus parity band is the smallest resolved gap; within it, read as a tie)"
+    - "That the paper's alpha/sigma clean-room defaults are the paper's own MATH configuration"
+    - "Any multi-seed or swept-LR claim"
+  not_measured:
+    - "Commonsense benchmarks and the paper's other arithmetic tasks"
+    - "Per-module rank or training dynamics beyond the parameter audit"
+  caveat: "The paper's 5e-4 is a MATH-task LR on unspecified models and names no alpha/sigma; SaMA's effective update scale ~2.378 also differs from LoRA's 2.0, so equal LR does not equalize update magnitude."
+  next: "If {test_accuracy} lands within the 0.0124 parity band of the reference, run multi-seed confirmation and a small LR grid on the 32×32 cell before any upstream claim."
+provenance:
+  test_accuracy: "user_guidance"
+  num_trainable_params: "user_guidance"
+  train_time: "user_guidance"
+  total_time: "inferred"
+  accelerator_memory_max: "user_guidance"
+  num_total_params: "inferred"
+  held_constant: "protocol_doc:method_comparison/MetaMathQA/README.md"
+  baseline: "published_row:method_comparison/MetaMathQA/results/lora--llama-3.2-3B-rank32.json"
+  suite: "repo_runner:method_comparison/MetaMathQA/run.py"
+  experiments: "commit:dd602173f4"
