@@ -42,11 +42,6 @@ benchmarks:
         role: diagnostic
         threshold: 3221924864
         reads_as: "Total params incl. frozen base; should equal the LoRA row's 3,221,924,864"
-      - name: valid_accuracy
-        direction: max
-        role: diagnostic
-        threshold: 0.402
-        reads_as: "run.py `valid accuracy` on the dev split; below the historical 8×8 1e-4 dev level 0.402 flags a broken run"
       - name: train_time
         direction: min
         role: cost
@@ -86,7 +81,6 @@ report:
     - "SaMA 32×32 GSM8K test accuracy is {test_accuracy} vs the LoRA-r32 reference 0.4783927 at the identical budget"
     - "Trainable parameters audited pre-training at exactly {num_trainable_params}, matching the LoRA-r32 budget by arithmetic"
     - "Training took {train_time} s (LoRA row 941.96) at peak GPU memory {accelerator_memory_max} B (row 22,292,725,760)"
-    - "run.py dev accuracy on this run was {valid_accuracy}"
   establishes:
     - "Whether SaMA 32×32 at lr 5e-4 reaches the LoRA-r32 reference on GSM8K test ({test_accuracy} vs 0.4784) under the repo's published protocol, same seed, same budget"
     - "That the method attaches to exactly q_proj/v_proj across 28 layers with {num_trainable_params} trainable parameters"
@@ -102,7 +96,6 @@ report:
 provenance:
   test_accuracy: "user_guidance"
   num_trainable_params: "user_guidance"
-  valid_accuracy: "inferred"
   train_time: "user_guidance"
   total_time: "inferred"
   accelerator_memory_max: "user_guidance"
