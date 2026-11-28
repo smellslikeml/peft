@@ -1,0 +1,168 @@
+question:
+  kind: parity
+  ask: "Does SaMA 32×32 on q_proj/v_proj at LoRA-r32's exact 9,175,040-param budget beat LoRA-r32's published GSM8K test_accuracy, and is SaMA 8×8's underperformance sensitive to learning rate (1e-4 vs the paper's MATH 5e-4)?"
+benchmarks:
+  - name: sama-32x32-equal-budget
+    suite:
+      harness:
+        notebook: .remyx/validations/sama-32x32-equal-budget.ipynb
+        runner: method_comparison/MetaMathQA/run.py
+        experiments: experiments/sama/llama-3.2-3B-32x32
+        results_glob: results/sama--llama-3.2-3B-32x32.json
+        method: sama
+      scorer: test_accuracy
+      metrics:
+        - name: test_accuracy
+          direction: max
+          role: target
+          bar: goal
+          threshold: 0.4784
+          reads_as: "GSM8K test accuracy of SaMA 32×32 at the LoRA-r32 budget; must beat the published LoRA-r32 row 0.4783927 for H2"
+        - name: num_trainable_params
+          direction: min
+          role: guardrail
+          bar: sanity
+          threshold: 9175040
+          reads_as: "Trainable params; arithmetic guarantees exactly 9,175,040 — a different number means the budget match failed"
+        - name: num_total_params
+          direction: min
+          role: diagnostic
+          threshold: 3221924864
+          reads_as: "Total params incl. frozen base; should equal the row's 3,221,924,864"
+        - name: train_time
+          direction: min
+          role: cost
+          threshold: 2000
+          reads_as: "Training wall-time seconds; published LoRA-r32 row is 941.96"
+        - name: total_time
+          direction: min
+          role: cost
+          threshold: 2500
+          reads_as: "Total run seconds incl. eval; published row is 1153.30"
+        - name: accelerator_memory_max
+          direction: min
+          role: diagnostic
+          threshold: 30000000000
+          reads_as: "Peak accelerator memory bytes; published row 22.29GB"
+        - name: forgetting
+          direction: max
+          role: diagnostic
+          reads_as: "Companion forgetting metric the corpus records"
+  - name: sama-8x8-lr5e-4
+    suite:
+      harness:
+        runner: method_comparison/MetaMathQA/run.py
+        experiments: experiments/sama/llama-3.2-3B-8x8-lr5e-4
+        results_glob: results/sama--llama-3.2-3B-8x8-lr5e-4.json
+        method: sama
+      scorer: test_accuracy
+      metrics:
+        - name: test_accuracy
+          direction: max
+          role: diagnostic
+          threshold: 0.434
+          reads_as: "H1: 5e-4 SaMA 8×8 accuracy; ≥0.434 (half the 0.064 gap to LoKr-r32's 0.466) shows LR sensitivity"
+        - name: num_trainable_params
+          direction: min
+          role: diagnostic
+          threshold: 2293760
+          reads_as: "Trainable params; must be exactly 2,293,760 (the 8×8 q,v budget)"
+        - name: train_time
+          direction: min
+          role: cost
+          threshold: 2000
+          reads_as: "Training wall-time seconds"
+  - name: sama-32x32-lr5e-4
+    suite:
+      harness:
+        runner: method_comparison/MetaMathQA/run.py
+        experiments: experiments/sama/llama-3.2-3B-32x32-lr5e-4
+        results_glob: results/sama--llama-3.2-3B-32x32-lr5e-4.json
+        method: sama
+      scorer: test_accuracy
+      metrics:
+        - name: test_accuracy
+          direction: max
+          role: diagnostic
+          threshold: 0.4784
+          reads_as: "5e-4 arm of the equal-tuning grid for SaMA 32×32; dev-selected config competes with the 1e-4 cell"
+        - name: num_trainable_params
+          direction: min
+          role: diagnostic
+          threshold: 9175040
+          reads_as: "Trainable params; must be exactly 9,175,040"
+        - name: train_time
+          direction: min
+          role: cost
+          threshold: 2000
+          reads_as: "Training wall-time seconds"
+  - name: lora-r32-lr5e-4-equal-tuning
+    suite:
+      harness:
+        runner: method_comparison/MetaMathQA/run.py
+        experiments: experiments/lora/llama-3.2-3B-rank32-lr5e-4
+        results_glob: results/lora--llama-3.2-3B-rank32-lr5e-4.json
+        method: lora
+      scorer: test_accuracy
+      metrics:
+        - name: test_accuracy
+          direction: max
+          role: diagnostic
+          threshold: 0.4784
+          reads_as: "LoRA-r32's 5e-4 arm; equal-tuning-budget comparator so SaMA is not compared to an untuned baseline"
+        - name: num_trainable_params
+          direction: min
+          role: diagnostic
+          threshold: 9175040
+          reads_as: "Trainable params; must be exactly 9,175,040"
+        - name: train_time
+          direction: min
+          role: cost
+          threshold: 2000
+          reads_as: "Training wall-time seconds"
+baseline:
+  source: method_comparison/MetaMathQA/results/lora--llama-3.2-3B-rank32.json
+  values:
+    test_accuracy: 0.4783927217589083
+    num_trainable_params: 9175040.0
+    num_total_params: 3221924864.0
+    train_time: 941.9589897260084
+    total_time: 1153.3028354130001
+    accelerator_memory_max: 22292725760.0
+    forgetting: 0.04995572566986084
+compute:
+  tier: gpu
+  timeout_s: 3000
+loop:
+  max_iterations: 8
+  fix_code: true
+report:
+  headline: "SaMA 32×32 at the exact LoRA-r32 budget measured {test_accuracy} vs the published LoRA-r32 row 0.4784, with the LR grid explaining the earlier 8×8 underperformance or not."
+  findings:
+    - "SaMA 32×32 (q,v, 1e-4) GSM8K test accuracy: {test_accuracy} vs LoRA-r32 published 0.4784"
+    - "SaMA 32×32 at 5e-4: {test_accuracy} — equal-tuning grid arm"
+    - "SaMA 8×8 at 5e-4 vs the 1e-4 cell's 0.402: {test_accuracy} — LR sensitivity check for H1"
+    - "Trainable params: {num_trainable_params} (must be exactly 9,175,040 for 32×32 / 2,293,760 for 8×8)"
+    - "Training time {train_time:.0f}s, peak memory {accelerator_memory_max} bytes on the SaMA arms"
+  establishes:
+    - "H2, iff {test_accuracy} on sama-32x32 exceeds 0.4784: SaMA at an identical budget beats LoRA-r32 on GSM8K under this protocol"
+    - "H1 direction, iff the 8×8 5e-4 cell's {test_accuracy} clears 0.434: the earlier 0.402 was substantially a learning-rate artifact"
+  does_not_establish:
+    - "The paper's original claims on its own benchmarks — this is the MetaMathQA→GSM8K protocol with clean-room alpha/sigma defaults"
+    - "Dev-set selection: the harness emits no development metric, so 1e-4-vs-5e-4 selection here leans on the recorded train/test metrics, not a held-out dev accuracy"
+  not_measured:
+    - "wall-clock inference latency and merging overhead"
+    - "LoRA dropout/rank tuning beyond the LR grid; sigma/alpha tuning for SaMA"
+  caveat: "The paper's 5e-4 is its MATH-task LR on unspecified models, and SaMA's effective update scale s=alpha·n1^0.25≈2.378 at n1=32 vs LoRA's alpha/r=2.0, so equal LR grids do not equalize effective update magnitude."
+  next: "If 5e-4 helps SaMA but not LoRA, run a 3-point LR grid per method with an added dev-split evaluation to select configs before touching the test set."
+held_constant:
+  - "base model meta-llama/Llama-3.2-3B, MetaMathQA training data and GSM8K test split, target_modules [q_proj, v_proj], task_type CAUSAL_LM, bias none, same runner method_comparison/MetaMathQA/run.py and its default_training_params.json except learning_rate"
+  - "budget identity: SaMA 32×32 and LoRA-r32 both exactly 9,175,040 trainable params (per-layer 327,680 × 28)"
+  - "both methods get the same 2-point LR grid {1e-4, 5e-4}"
+avoid:
+  - "do not compare SaMA against the 16×16 all-linear 24.3M cell — it is off-protocol for this row's budget"
+  - "the training_params.json files contain only learning_rate (the merged-PR pattern for LR cells, e.g. PR #4183); verify against default_training_params.json that the harness merges rather than replaces, and that smoke keys exist, before the full run"
+  - "do not tune alpha/sigma between arms — the clean-room defaults 1.0/2e-4 are held constant, recorded as a paper-vs-PR mismatch"
+provenance:
+  test_accuracy: "published_row:method_comparison/MetaMathQA/results/lora--llama-3.2-3B-rank32.json"
+  num_trainable_params: "arithmetic: (6144+4096)·32·28 = 9,175,040"
