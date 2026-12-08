@@ -12,12 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tests for the SaMA tuner (arXiv:2611.04462), mirroring the paper's invariants.
-
-The reparameterization claims under test (paper Eqs. 4/5/8, Def. A.1, Alg. 2, Thm. 3.1):
-ΔW = s · P_l^T L P_r R with s = alpha · n1**0.25, effective rank n1·m2, and
-n1·m2·n2 + m1·m2·n1 trainable parameters, with ΔW = 0 at init.
-"""
+# Tests for the SaMA tuner (arXiv:2611.04462), mirroring the paper's invariants.
+#
+# The reparameterization claims under test (paper Eqs. 4/5/8, Def. A.1, Alg. 2, Thm. 3.1):
+# ΔW = s · P_l^T L P_r R with s = alpha · n1**0.25, effective rank n1·m2, and
+# n1·m2·n2 + m1·m2·n1 trainable parameters, with ΔW = 0 at init.
 
 import copy
 import tempfile
@@ -51,7 +50,7 @@ def _make_layer(n1=2, m2=4, alpha=1.7, sigma=0.05, init_weights=True):
 
 
 def _explicit_delta_weight(layer, adapter, alpha, n1, m2):
-    """Independent construction of Eq. 4 via explicit perfect-shuffle matrices (Def. A.1)."""
+    # Independent construction of Eq. 4 via explicit perfect-shuffle matrices (Def. A.1).
     M, N = layer.out_features, layer.in_features
     m1, n2, q = M // m2, N // n1, n1 * m2
     L, R = layer.sama_L[adapter], layer.sama_R[adapter]
