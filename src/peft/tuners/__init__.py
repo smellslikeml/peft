@@ -68,6 +68,7 @@ from .pvera import PveraConfig, PveraModel
 from .randlora import RandLoraConfig, RandLoraModel
 from .road import RoadConfig, RoadModel
 from .shadow import ShadowConfig, ShadowModel
+from .shared_lora import SharedLoraConfig, SharedLoraModel
 from .shira import ShiraConfig, ShiraModel
 from .supertuning import SupertuningConfig, SupertuningModel
 from .tinylora import TinyLoraConfig, TinyLoraModel
@@ -166,6 +167,8 @@ __all__ = [
     "RoadModel",
     "ShadowConfig",
     "ShadowModel",
+    "SharedLoraConfig",
+    "SharedLoraModel",
     "ShiraConfig",
     "ShiraModel",
     "SupertuningConfig",

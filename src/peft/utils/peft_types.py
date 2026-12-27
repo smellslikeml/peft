@@ -26,6 +26,7 @@ class PeftType(str, enum.Enum):  # noqa: UP042
     - P_TUNING
     - PREFIX_TUNING
     - LORA
+    - SHARED_LORA
     - ADALORA
     - BOFT
     - ADAPTION_PROMPT
@@ -62,6 +63,7 @@ class PeftType(str, enum.Enum):  # noqa: UP042
     P_TUNING = "P_TUNING"
     PREFIX_TUNING = "PREFIX_TUNING"
     LORA = "LORA"
+    SHARED_LORA = "SHARED_LORA"
     ADALORA = "ADALORA"
     ADAMSS = "ADAMSS"
     BOFT = "BOFT"

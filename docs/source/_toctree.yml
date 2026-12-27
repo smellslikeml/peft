@@ -99,6 +99,8 @@
         title: IA3
       - local: package_reference/lily
         title: Lily
+      - local: package_reference/shared_lora
+        title: SharedLoRA
       - local: package_reference/loha
         title: LoHa
       - local: package_reference/lokr
@@ -204,6 +206,8 @@
       title: Layernorm tuning
     - local: package_reference/lily
       title: Lily
+    - local: package_reference/shared_lora
+      title: SharedLoRA
     - local: package_reference/llama_adapter
       title: Llama-Adapter
     - local: package_reference/loha
