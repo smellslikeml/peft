@@ -137,6 +137,8 @@
         title: RoAd
       - local: package_reference/shadow
         title: ShadowPEFT
+      - local: package_reference/shared_lora
+        title: SharedLoRA
       - local: package_reference/supertuning
         title: Super-Tuning
       - local: package_reference/tinylora
@@ -250,6 +252,8 @@
       title: TinyLoRA
     - local: package_reference/shadow
       title: ShadowPEFT
+    - local: package_reference/shared_lora
+      title: SharedLoRA
     - local: package_reference/unilora
       title: UniLoRA
     - local: package_reference/trainable_tokens
